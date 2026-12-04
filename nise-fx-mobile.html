@@ -1,0 +1,407 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>ニセFX(ゲーム)</title>
+<style>
+:root{color-scheme:dark;--bg:#07090c;--bar:#141a22;--cell:#252e39;--cell2:#1b222b;--line:#3b4754;--fg:#eef2f6;--sub:#93a0ae;--bid:#2467c9;--ask:#c9353f;--up:#e8565c;--down:#4c9df0;--gold:#f0b53a;--num:"Helvetica Neue",Arial,sans-serif}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+[hidden]{display:none!important}
+html,body{height:100%;background:#000;overscroll-behavior:none}
+body{color:var(--fg);font:13px/1.4 system-ui,"Hiragino Sans","Noto Sans JP",sans-serif;font-variant-numeric:tabular-nums}
+#app{height:100vh;height:100dvh;max-width:480px;margin:0 auto;display:flex;flex-direction:column;background:var(--bg);padding-top:env(safe-area-inset-top);position:relative;overflow:hidden}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer;background:var(--cell);border:1px solid var(--line);border-radius:4px;min-height:34px;padding:4px 10px}
+button:active{filter:brightness(1.35)}
+:focus-visible{outline:2px solid var(--gold);outline-offset:-2px}
+input,select{background:var(--cell2);border:1px solid var(--line);border-radius:4px;padding:7px 8px;width:100%;min-width:0;min-height:36px}
+.game{font-size:10px;text-align:center;color:#17120a;background:var(--gold);font-weight:700;padding:1px}
+.view{flex:1;min-height:0;display:flex;flex-direction:column}
+.scroll{overflow-y:auto}
+.title{background:var(--bar);text-align:center;font-weight:700;padding:11px;border-bottom:1px solid #000}
+.tools{display:flex;gap:6px;padding:8px;background:var(--bar)}
+.tools select{flex:1;width:auto;text-align:center;font-weight:700;padding:5px 2px}
+.tools button{flex:0 0 38px;padding:0;display:grid;place-items:center}
+@media(max-width:380px){.tools{gap:4px;padding:6px 4px}.tools select{font-size:12px}.tools button{flex-basis:32px}}
+label input,label select{color:var(--fg)}
+svg.i{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.lotrow{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:6px 8px}
+.step{display:flex;flex:0 0 172px}
+.step button{flex:0 0 44px;background:#1d3553;font-size:20px;border-radius:0}
+.step input{text-align:center;background:#fff;color:#10151b;border-radius:0;font-weight:700;border:0}
+.ohlc{display:flex;justify-content:space-between;align-items:center;padding:0 8px 4px;font-size:11px;white-space:pre-line}
+.chartbox{flex:1;min-height:150px;position:relative;margin:0 4px}
+.chartbox canvas,.grid4 canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+canvas{touch-action:none}
+.opts{display:flex;justify-content:center;gap:12px;border:1px solid var(--line);margin:6px 8px;padding:6px;font-size:12px;border-radius:0;background:var(--bg);min-height:0;flex-wrap:wrap}
+.sum{margin:0 8px}
+.sum div{display:grid;grid-template-columns:1fr auto 1fr;background:var(--cell);border-bottom:1px solid #000;padding:3px 10px}
+.sum div b{grid-column:3;text-align:right}
+.sum span{grid-column:2;grid-row:1}.sum em{grid-column:1;grid-row:1;font-style:normal}
+.ba{display:grid;grid-template-columns:1fr 1fr;gap:5px;padding:7px 8px;position:relative}
+.ba button{border:2px solid rgba(255,255,255,.35);padding:5px 8px;height:78px;display:flex;flex-direction:column;justify-content:space-between}
+.ba .b{background:var(--bid);text-align:left}.ba .a{background:var(--ask);text-align:right}
+.ba small{font-size:13px;display:block}
+.px{font-family:var(--num);font-size:19px;white-space:nowrap;display:block}
+.px b{font-size:34px;font-weight:700}.px i{font-style:normal;font-size:21px}
+.spread{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);background:#16202c;border:1px solid var(--line);padding:3px 14px;border-radius:3px;pointer-events:none;font-weight:700}
+nav{display:grid;grid-template-columns:repeat(6,1fr);background:var(--bar);padding-bottom:env(safe-area-inset-bottom)}
+nav button{background:none;border:0;border-radius:0;display:flex;flex-direction:column;align-items:center;gap:2px;padding:7px 0 6px;font-size:9.5px;color:var(--sub);border-bottom:2px solid transparent}
+nav button.on{color:var(--fg);border-bottom-color:var(--ask)}
+.rate{display:grid;grid-template-columns:1fr 112px 112px;gap:5px;align-items:center;padding:6px 8px;border-bottom:1px solid var(--cell);width:100%;background:none;border-width:0 0 1px;border-radius:0;text-align:left}
+.q{border-radius:3px;text-align:center;padding:8px 0;background:var(--cell)}
+.q .px{font-size:13px}.q .px b{font-size:22px}.q .px i{font-size:14px}
+.q.rise{background:#5a2228}.q.fall{background:#183a66}
+.sub{color:var(--sub);font-size:11px}.up{color:var(--up)}.down{color:var(--down)}
+.pad{padding:10px 8px;display:flex;flex-direction:column;gap:8px}
+.card{background:var(--cell2);border:1px solid var(--cell);border-radius:5px;padding:10px;display:flex;flex-direction:column;gap:8px}
+.row{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:7px}
+.three{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}
+.tabs{display:grid;grid-template-columns:repeat(3,1fr)}
+.tabs button{border-radius:0}.tabs button.on{background:#1d3553;border-bottom:2px solid var(--down)}
+.kv{display:flex;justify-content:space-between;padding:9px 10px;border-bottom:1px solid var(--cell);gap:10px}
+label{display:flex;flex-direction:column;gap:3px;font-size:11px;color:var(--sub);min-width:0}
+.red{background:var(--ask)}.blue{background:var(--bid)}.gold{background:var(--gold);color:#17120a;font-weight:700}
+.grid4{flex:1;display:grid;grid-template-columns:1fr 1fr;grid-template-rows:1fr 1fr;gap:4px;padding:4px;min-height:0}
+.grid4 div{position:relative;border:1px solid var(--cell)}
+.grid4 span{position:absolute;left:4px;top:2px;z-index:1;font-size:11px;font-weight:700;pointer-events:none}
+#shade{position:absolute;inset:0;background:rgba(0,0,0,.65);display:flex;align-items:flex-end;z-index:5}
+#sheet{background:var(--bar);width:100%;max-height:92%;overflow-y:auto;border-radius:12px 12px 0 0;padding:14px 12px calc(14px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:10px}
+#toast{position:absolute;left:12px;right:12px;top:calc(44px + env(safe-area-inset-top));background:#f2f5f9;color:#111;padding:10px;border-radius:6px;font-weight:700;text-align:center;z-index:9;pointer-events:none}
+</style>
+</head>
+<body>
+<div id="app">
+<div class="game">ゲーム ・ 架空の相場です。本物のお金は使いません</div>
+
+<section class="view" data-v="rate">
+ <div class="title">レート一覧</div>
+ <div class="scroll" id="rates"></div>
+</section>
+
+<section class="view" data-v="chart">
+ <div class="tools">
+  <button data-act="rate" aria-label="一覧"><svg class="i" viewBox="0 0 24 24"><path d="M3 17l5-6 4 3 8-9M15 5h5v5"/></svg></button>
+  <select class="pair" aria-label="通貨ペア"></select>
+  <select id="tf" aria-label="足"><option value="5">5秒/Bid</option><option value="60">1分/Bid</option><option value="300">5分/Bid</option><option value="900">15分/Bid</option><option value="3600">1時間/Bid</option></select>
+  <button data-act="ind" aria-label="チャート設定"><svg class="i" viewBox="0 0 24 24"><path d="M6 3v18M4 7h4v8H4zM17 3v18M15 9h4v6h-4z"/></svg></button>
+  <button data-act="grid" aria-label="4分割"><svg class="i" viewBox="0 0 24 24"><path d="M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z"/></svg></button>
+  <button data-act="settings" aria-label="取引設定"><svg class="i" viewBox="0 0 24 24"><path d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle cx="16" cy="7" r="3"/><circle cx="8" cy="17" r="3"/></svg></button>
+ </div>
+ <div class="lotrow"><span>最大建玉可能数量 <b class="max"></b> Lot</span><div class="step"><button data-act="lot+">＋</button><input class="lot" type="number" step="0.1" min="0.1" inputmode="decimal" aria-label="Lot数"><button data-act="lot-">－</button></div></div>
+ <div class="ohlc"><span id="ohlc"></span><button data-act="draw" id="drawBtn" aria-label="水平線を引く"><svg class="i" viewBox="0 0 24 24"><path d="M4 20l4-1L19 8l-3-3L5 16zM14 7l3 3"/></svg></button></div>
+ <div class="chartbox"><canvas id="cv"></canvas></div>
+ <button class="opts" data-act="settings" id="opts"></button>
+ <div class="sum"><div><em id="sq1"></em><span>建玉数量</span><b id="bq1"></b></div><div><em id="sq2"></em><span>平均価格</span><b id="bq2"></b></div><div><em id="sq3"></em><span>評価損益</span><b id="bq3"></b></div></div>
+ <div class="ba"><button class="b" data-act="order" data-d="-1"><small>Bid(売)</small><span class="px bidpx"></span></button><button class="a" data-act="order" data-d="1"><small>(買)Ask</small><span class="px askpx"></span></button><div class="spread"></div></div>
+</section>
+
+<section class="view" data-v="grid"><div class="title">4分割チャート</div><div class="grid4" id="g4"></div></section>
+
+<section class="view" data-v="speed">
+ <div class="title">スピード注文(ワンタップで約定)</div>
+ <div class="tools"><select class="pair" aria-label="通貨ペア"></select></div>
+ <div class="chartbox"><canvas id="cv2"></canvas></div>
+ <div class="lotrow"><span>最大 <b class="max"></b> Lot</span><div class="step"><button data-act="lot+">＋</button><input class="lot" type="number" step="0.1" min="0.1" inputmode="decimal" aria-label="Lot数"><button data-act="lot-">－</button></div></div>
+ <div class="ba"><button class="b" data-act="speed" data-d="-1"><small>売り</small><span class="px bidpx"></span></button><button class="a" data-act="speed" data-d="1"><small>買い</small><span class="px askpx"></span></button><div class="spread"></div></div>
+ <div class="three" style="padding:0 8px 8px"><button data-act="closeSide" data-d="-1">売り全決済</button><button data-act="closeSide" data-d="0">全決済</button><button data-act="closeSide" data-d="1">買い全決済</button></div>
+ <div class="kv"><span>このペアの評価損益</span><b id="spPl"></b></div>
+</section>
+
+<section class="view" data-v="pos">
+ <div class="title">ポジション</div>
+ <div class="tabs"><button data-act="tab" data-t="pos">建玉一覧</button><button data-act="tab" data-t="ord">注文一覧</button><button data-act="tab" data-t="his">約定履歴</button></div>
+ <div class="kv"><span>評価損益合計</span><b id="totalPl"></b></div>
+ <div class="scroll pad" id="list" style="flex:1"></div>
+</section>
+
+<section class="view" data-v="market"><div class="title">マーケット</div><div class="scroll" id="news"></div></section>
+
+<section class="view" data-v="menu">
+ <div class="title">メニュー</div>
+ <div class="scroll" style="flex:1">
+  <div class="pad"><div class="card">
+   <div class="row"><span class="sub">ユーザーID(変更できません)</span><button data-act="copyId">コピー</button></div>
+   <b id="userId" style="font:700 20px var(--num);letter-spacing:.06em;user-select:all"></b>
+   <label>ユーザーネーム<input id="userName" maxlength="16" autocomplete="off"></label>
+   <button class="gold" data-act="rename">名前を変更する</button>
+  </div></div>
+  <div id="account"></div>
+  <div class="pad"><button data-act="settings">取引設定</button><button data-act="ind">チャート設定</button><button class="gold" data-act="admin">管理者モード</button></div>
+ </div>
+</section>
+
+<section class="view" data-v="admin">
+ <div class="title">管理者モード</div>
+ <div class="scroll pad" style="flex:1">
+  <div class="card"><label>対象の銘柄<select class="pair"></select></label><div class="row"><span>現在値</span><b id="aPx"></b></div>
+   <div class="three"><button class="up" data-act="jump" data-v="0.1">+0.1%</button><button class="up" data-act="jump" data-v="1">+1%</button><button class="up" data-act="jump" data-v="10">+10%</button><button class="down" data-act="jump" data-v="-0.1">−0.1%</button><button class="down" data-act="jump" data-v="-1">−1%</button><button class="down" data-act="jump" data-v="-10">−10%</button>
+   <button class="up" data-act="trend" data-v="1">じわじわ上げ</button><button data-act="trend" data-v="0">流れを戻す</button><button class="down" data-act="trend" data-v="-1">じわじわ下げ</button>
+   <button class="red" data-act="event" data-v="8">急騰させる</button><button data-act="halt" id="halt"></button><button class="blue" data-act="event" data-v="-8">暴落させる</button></div>
+   <div class="two"><input id="setP" type="number" step="any" inputmode="decimal" placeholder="値段を直接入力"><button data-act="setP">この値段にする</button></div>
+   <label>値動きの激しさ<select id="vol"><option value="0.4">おだやか</option><option value="1">ふつう</option><option value="3">はげしい</option></select></label>
+   <button data-act="del">この銘柄を削除</button></div>
+  <div class="card"><b>銘柄を作る</b><div class="three"><input id="nName" maxlength="12" placeholder="名前" aria-label="名前"><input id="nPrice" type="number" min="1" value="500" aria-label="最初の値段"><select id="nKind" aria-label="種類"><option value="stock">カブ</option><option value="fx">為替</option></select></div><button class="gold" data-act="create">作成する</button></div>
+  <div class="card"><b>お金(ゲーム内)</b><div class="sub" id="payTo"></div><input id="money" type="number" min="1" value="1000000" aria-label="金額"><div class="two"><button class="gold" data-act="money" data-v="1">入金</button><button data-act="money" data-v="-1">出金</button></div></div>
+  <div class="card"><b>ニュースを流す</b><input id="nText" maxlength="60" aria-label="ニュース"><button data-act="news">配信する</button></div>
+  <div class="card"><b>管理者番号を変える</b><input id="newCode" type="password" inputmode="numeric" maxlength="10" placeholder="新しい10桁の番号"><button data-act="code">変更する</button></div>
+  <div class="two"><button data-act="reset">全データ初期化</button><button data-act="logout">ログアウト</button></div>
+ </div>
+</section>
+
+<nav id="nav"></nav>
+<div id="shade" hidden><div id="sheet" role="dialog" aria-modal="true"></div></div>
+<div id="toast" role="status" hidden></div>
+</div>
+<script>
+"use strict";
+const KEY="nisefx-m-v1",$=id=>document.getElementById(id),all=s=>[...document.querySelectorAll(s)];
+const esc=s=>String(s).replace(/[&<>"']/g,c=>"&#"+c.charCodeAt(0)+";");
+const hash=s=>{let a=2166136261,b=5381;for(const c of "nisefx:"+s){a=Math.imul(a^c.charCodeAt(0),16777619)>>>0;b=(Math.imul(b,33)+c.charCodeAt(0))>>>0}return a.toString(16)+"-"+b.toString(16)};
+const TFS=[5,60,300,900,3600];
+const dp=s=>s.kind==="fx"?3:2,pip=s=>s.kind==="fx"?.01:1,unit=s=>s.kind==="fx"?10000:100;
+const clampP=(s,p)=>+Math.min(1e8,Math.max(1,p)).toFixed(dp(s));
+const f=(n,d=0)=>n.toLocaleString("ja-JP",{minimumFractionDigits:d,maximumFractionDigits:d});
+const sg=(n,d=0)=>(n>0?"+":"")+f(n,d),cls=n=>n>0?"up":n<0?"down":"";
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+const width=s=>(s.kind==="fx"?.00008:.0007)*s.vol;
+const walk=s=>(Math.random()-.5)*width(s);
+
+/* ---- 相場データ ---- */
+function put(s,tf,t,p){const a=s.k[tf],b=Math.floor(t/tf)*tf;let c=a[a.length-1];
+ if(!c||b>c[0]){const o=c?c[4]:p;c=[b,o,o,o,p];a.push(c);if(a.length>240)a.shift()}
+ c[2]=Math.max(c[2],p);c[3]=Math.min(c[3],p);c[4]=p}
+function history(s,step,n){const w=width(s)*Math.sqrt(step*2),v=[s.price];let trend=0;
+ for(let i=0;i<n;i++){if(i%40===0)trend=(Math.random()-.5)*w*.14;v.unshift(v[0]/(1+(Math.random()-.5)*w+trend))}
+ const now=Math.floor(Date.now()/1000);return v.map((p,i)=>[now-(n-i)*step,clampP(s,p)])}
+function make(name,kind,price,sp,seed){
+ const s={id:uid(),name,kind,price,open:price,sp,vol:1,k:{},drift:0,left:0,halt:false,last:0,lines:[]};
+ TFS.forEach(t=>s.k[t]=[]);
+ if(seed){history(s,5,240).forEach(([t,p])=>put(s,5,t,p));
+  const long=history(s,20,43200);for(const [t,p] of long)for(const tf of TFS.slice(1))put(s,tf,t,p);
+  s.open=long[long.length-4320][1]}
+ else TFS.forEach(t=>put(s,t,Math.floor(Date.now()/1000),price));
+ return s}
+function fresh(code){
+ const st=[make("USD/JPY","fx",155.250,.006,1),make("EUR/JPY","fx",178.420,.011,1),make("GBP/JPY","fx",204.180,.019,1),make("AUD/JPY","fx",101.730,.012,1),make("ねこ製菓","stock",820,.8,1),make("ロケット工業","stock",2400,2,1)];
+ return {stocks:st,sel:st[0].id,balance:1000000,pos:[],orders:[],hist:[],news:[{t:Date.now(),x:"相場がスタートしました"}],code:code||hash(atob("ODIyNjMzNzM0NQ==")),tf:300,lot:1,lev:25,hedge:true,tpOn:false,tpPips:30,slOn:false,slPips:30,ma:true,bb:false,rsi:false,line:false,n:90}}
+let S=null,oldCode;
+try{S=JSON.parse(localStorage.getItem(KEY));const o=JSON.parse(localStorage.getItem("nisefx-pro-v1"));oldCode=o&&o.code}catch(e){}
+if(!S||!Array.isArray(S.stocks)||!S.stocks.length)S=fresh(oldCode);
+// ユーザー情報はゲームデータと別に保存(初期化してもIDは変わらない)
+const USERKEY="nisefx-user-v1";
+function newId(){const A="ABCDEFGHJKLMNPQRSTUVWXYZ23456789",r=crypto.getRandomValues(new Uint8Array(8)),t=[...r].map(n=>A[n%32]).join("");return "ID-"+t.slice(0,4)+"-"+t.slice(4)}
+let U=null;try{U=JSON.parse(localStorage.getItem(USERKEY))}catch(e){}
+const saveUser=()=>{try{localStorage.setItem(USERKEY,JSON.stringify(U));return true}catch(e){return false}};
+if(!U||typeof U.id!=="string"){U={id:newId(),name:"ゲスト"+(1000+crypto.getRandomValues(new Uint16Array(1))[0]%9000)};saveUser()}
+let view="chart",admin=false,tab="pos",pan=0,cross=null,drawing=false,toastT,listSig="",ordSig="";
+let saveWarned=false;
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){if(!saveWarned){saveWarned=true;toast("この環境ではデータを保存できません")}}};
+const get=id=>S.stocks.find(s=>s.id===id),cur=()=>get(S.sel)||S.stocks[0];
+const bid=s=>+(s.price-s.sp/2).toFixed(dp(s)),ask=s=>+(bid(s)+s.sp).toFixed(dp(s));
+const exit=p=>p.dir>0?bid(get(p.sid)):ask(get(p.sid));
+const pl=p=>(exit(p)-p.entry)*p.lot*unit(get(p.sid))*p.dir;
+function acct(){const g=S.pos.reduce((a,p)=>a+pl(p),0),used=S.pos.reduce((a,p)=>a+p.margin,0),eq=S.balance+g;return{g,used,eq,free:eq-used,ratio:used?eq/used*100:null}}
+const maxLot=s=>Math.max(0,Math.floor(acct().free/(ask(s)*unit(s)/S.lev+s.sp*unit(s))*10)/10);
+function toast(t){const e=$("toast");e.textContent=t;e.hidden=false;clearTimeout(toastT);toastT=setTimeout(()=>e.hidden=true,2200)}
+const addNews=x=>{S.news.unshift({t:Date.now(),x});S.news.length=Math.min(S.news.length,50)};
+
+/* ---- 取引 ---- */
+function closePos(id,why,lot){
+ const p=S.pos.find(p=>p.id===id);if(!p)return;const s=get(p.sid),q=Math.min(lot||p.lot,p.lot),r=q/p.lot,g=pl(p)*r,x=exit(p);
+ S.balance=Math.max(0,S.balance+g);
+ if(r>=1)S.pos=S.pos.filter(a=>a!==p);else{p.margin*=1-r;p.lot=+(p.lot-q).toFixed(1)}
+ S.hist.unshift({name:s.name,d:dp(s),dir:p.dir,lot:q,in:p.entry,out:x,g,why,t:Date.now()});S.hist.length=Math.min(S.hist.length,100);
+ toast(s.name+" "+why+" "+sg(g))}
+function badTargets(dir,base,tp,sl){
+ if(tp!==null&&!((tp-base)*dir>0))return "決済指値は"+(dir>0?"上":"下")+"の値段にしてください";
+ if(sl!==null&&!((base-sl)*dir>0))return "決済逆指値は"+(dir>0?"下":"上")+"の値段にしてください"}
+function execute(s,dir,lot,tp,sl){
+ let rest=lot;
+ if(!S.hedge)for(const p of S.pos.filter(p=>p.sid===s.id&&p.dir===-dir)){if(rest<=0)break;const q=Math.min(rest,p.lot);closePos(p.id,"決済",q);rest=+(rest-q).toFixed(1)}
+ if(rest<=0)return true;
+ if(rest>maxLot(s)){toast("余力が足りません(最大 "+maxLot(s).toFixed(1)+" Lot)");return false}
+ const e=dir>0?ask(s):bid(s);
+ if(tp===undefined)tp=S.tpOn?clampP(s,e+dir*S.tpPips*pip(s)):null;
+ if(sl===undefined)sl=S.slOn?clampP(s,e-dir*S.slPips*pip(s)):null;
+ S.pos.push({id:uid(),sid:s.id,dir,lot:rest,entry:e,margin:e*rest*unit(s)/S.lev,tp,sl,t:Date.now()});
+ toast(s.name+" "+(dir>0?"買":"売")+" "+rest.toFixed(1)+"Lot 約定");return true}
+function process(){
+ for(const p of [...S.pos]){if(!S.pos.includes(p))continue;const x=exit(p);
+  if(p.tp!==null&&(x-p.tp)*p.dir>=0)closePos(p.id,"決済指値");else if(p.sl!==null&&(p.sl-x)*p.dir>=0)closePos(p.id,"決済逆指値")}
+ for(const o of [...S.orders]){const s=get(o.sid),now=o.dir>0?ask(s):bid(s),below=(o.type==="limit")===(o.dir>0);
+  if(below?now<=o.at:now>=o.at){S.orders=S.orders.filter(a=>a!==o);execute(s,o.dir,o.lot)}}
+ let cut=false;while(S.pos.length&&acct().ratio<50){closePos(S.pos.reduce((w,p)=>pl(p)<pl(w)?p:w).id,"ロスカット");cut=true}
+ if(cut){addNews("証拠金維持率が50%を下回り、ロスカットされました");toast("ロスカットされました")}}
+function setPrice(s,p){const n=clampP(s,p);s.last=Math.sign(n-s.price)||s.last;s.price=n;const t=Math.floor(Date.now()/1000);TFS.forEach(tf=>put(s,tf,t,n))}
+function tick(){
+ if(document.hidden)return;
+ for(const s of S.stocks){if(s.halt)continue;let d=walk(s);if(s.left>0){d+=s.drift;s.left--}setPrice(s,s.price*(1+d))}
+ process();render()}
+
+/* ---- チャート描画 ---- */
+const hm=(t,tf)=>{const d=new Date(t*1000),z=n=>String(n).padStart(2,"0");return tf>=3600?(d.getMonth()+1)+"/"+d.getDate()+" "+d.getHours()+"時":z(d.getHours())+":"+z(d.getMinutes())+(tf<60?":"+z(d.getSeconds()):"")};
+function draw(cv,s,mini){
+ const W=cv.clientWidth,H=cv.clientHeight,r=devicePixelRatio||1;if(!W||!H)return;
+ cv.width=W*r;cv.height=H*r;const x=cv.getContext("2d");x.scale(r,r);x.font="10px Arial";
+ const tf=S.tf,C=s.k[tf],N=mini?50:S.n,off=mini?0:Math.max(0,Math.min(pan,C.length-10)),end=C.length-off,from=Math.max(0,end-N),V=C.slice(from,end),h2=s.sp/2;
+ const aw=mini?42:52,pw=W-aw,rh=!mini&&S.rsi?56:0,ph=H-rh-18,step=pw/N,X=i=>(N-V.length+i+.5)*step;
+ let lo=Math.min(...V.map(c=>c[3]))-h2,hi=Math.max(...V.map(c=>c[2]))-h2;const pd=(hi-lo)*.08||pip(s);lo-=pd;hi+=pd;
+ const Y=v=>ph-(v-lo)/(hi-lo)*ph;
+ const ln=(a,b,c,d,col,dash)=>{x.strokeStyle=col;x.lineWidth=1;x.setLineDash(dash||[]);x.beginPath();x.moveTo(a,b);x.lineTo(c,d);x.stroke();x.setLineDash([])};
+ const nice=(()=>{const raw=(hi-lo)/(mini?3:5),m=Math.pow(10,Math.floor(Math.log10(raw)));return [1,2,5,10].map(k=>k*m).find(v=>v>=raw)})();
+ for(let v=Math.ceil(lo/nice)*nice;v<hi;v+=nice){ln(0,Y(v),pw,Y(v),"#27303a",[2,3]);x.fillStyle="#d5dde5";x.fillText(v.toFixed(dp(s)),pw+4,Y(v)+3)}
+ const every=Math.max(1,Math.round(N/(mini?2:W/70)));
+ V.forEach((c,i)=>{if((from+i)%every)return;ln(X(i),0,X(i),H-16,"#27303a",[2,3]);x.fillStyle="#d5dde5";x.textAlign="center";const t=hm(c[0],tf);if(X(i)>18&&X(i)<pw-14)x.fillText(t,X(i),H-5);x.textAlign="left"});
+ ln(pw,0,pw,H-16,"#8e9aa6");ln(0,H-16,pw,H-16,"#8e9aa6");
+ x.save();x.beginPath();x.rect(0,0,pw,ph);x.clip();
+ const path=(fn,col)=>{x.strokeStyle=col;x.lineWidth=1;x.beginPath();let on=false;V.forEach((_,i)=>{const v=fn(from+i);if(v===null)return;on?x.lineTo(X(i),Y(v)):x.moveTo(X(i),Y(v));on=true});x.stroke()};
+ if(S.line&&!mini)path(i=>C[i][4]-h2,"#4c9df0");
+ else V.forEach((c,i)=>{const col=c[4]>=c[1]?"#e8565c":"#4c9df0";ln(X(i),Y(c[2]-h2),X(i),Y(c[3]-h2),col);x.fillStyle=col;x.fillRect(X(i)-step*.33,Y(Math.max(c[1],c[4])-h2),Math.max(1,step*.66),Math.max(1,Math.abs(Y(c[1])-Y(c[4]))))});
+ const stat=(i,n)=>{if(i<n-1)return null;let m=0;for(let j=i-n+1;j<=i;j++)m+=C[j][4];m/=n;let v=0;for(let j=i-n+1;j<=i;j++)v+=(C[j][4]-m)**2;return[m-h2,Math.sqrt(v/n)]};
+ if(!mini&&S.ma)for(const [n,col] of [[5,"#f0b53a"],[25,"#b985f4"]])path(i=>{const a=stat(i,n);return a&&a[0]},col);
+ if(!mini&&S.bb)for(const k of [-2,2])path(i=>{const a=stat(i,20);return a&&a[0]+k*a[1]},"#5fbf9f");
+ if(!mini)for(const v of s.lines)ln(0,Y(v),pw,Y(v),"#f0b53a");
+ x.restore();
+ if(rh){const top=ph+1,Yr=v=>top+rh-3-v/100*(rh-6);ln(0,top,pw,top,"#8e9aa6");for(const v of [30,70]){ln(0,Yr(v),pw,Yr(v),"#3b4754",[2,3]);x.fillStyle="#93a0ae";x.fillText(v,pw+4,Yr(v)+3)}
+  x.strokeStyle="#5fbf9f";x.beginPath();let on=false;V.forEach((_,i)=>{const e=from+i;if(e<14)return;let u=0,d=0;for(let j=e-13;j<=e;j++){const q=C[j][4]-C[j-1][4];q>0?u+=q:d-=q}const y=Yr(u+d?u/(u+d)*100:50);on?x.lineTo(X(i),y):x.moveTo(X(i),y);on=true});x.stroke();x.fillStyle="#93a0ae";x.fillText("RSI(14)",4,top+11)}
+ const tagAt=(v,col,text)=>{const y=Y(v);if(y<0||y>ph)return;ln(0,y,pw,y,col,[4,3]);x.fillStyle=col;x.fillRect(pw,y-7,aw,14);x.fillStyle="#fff";x.fillText(text||v.toFixed(dp(s)),pw+4,y+3)};
+ if(!mini){for(const p of S.pos.filter(p=>p.sid===s.id)){tagAt(p.entry,p.dir>0?"#a02c35":"#1d53a3",(p.dir>0?"買 ":"売 ")+p.lot.toFixed(1));if(p.tp!==null)tagAt(p.tp,"#2c8068","指値");if(p.sl!==null)tagAt(p.sl,"#8a6a1c","逆指値")}
+  for(const o of S.orders.filter(o=>o.sid===s.id))tagAt(o.at,"#555f6b","注文")}
+ if(!off)tagAt(bid(s),"#2467c9");
+ if(!mini){let c=V[V.length-1];
+  if(cross){const i=Math.max(0,Math.min(V.length-1,Math.floor(cross.x/step)-(N-V.length)));c=V[i];ln(X(i),0,X(i),H-16,"#dde4ea");if(cross.y<ph){const v=lo+(ph-cross.y)/ph*(hi-lo);tagAt(v,"#4a5561")}}
+  if(cv.id==="cv"){const d=new Date(c[0]*1000);$("ohlc").textContent="高: "+(c[2]-h2).toFixed(dp(s))+"  安: "+(c[3]-h2).toFixed(dp(s))+"\n始: "+(c[1]-h2).toFixed(dp(s))+"  終: "+(c[4]-h2).toFixed(dp(s))+"  "+d.toLocaleDateString("ja-JP")+" "+hm(c[0],Math.min(tf,900))}
+  cv._m={lo,hi,ph,step}}}
+function pointers(cv){
+ const P=new Map();let start,moved,dist;
+ cv.onpointerdown=e=>{cv.setPointerCapture(e.pointerId);P.set(e.pointerId,e);start={x:e.clientX,pan};moved=false;dist=null};
+ cv.onpointermove=e=>{if(!P.has(e.pointerId))return;P.set(e.pointerId,e);
+  if(P.size===2){const[a,b]=[...P.values()],d=Math.abs(a.clientX-b.clientX)+1;if(dist)S.n=Math.round(Math.max(30,Math.min(180,S.n*dist/d)));dist=d;moved=true}
+  else{const dx=e.clientX-start.x;if(Math.abs(dx)>6)moved=true;if(moved&&cv._m)pan=Math.max(0,Math.min(200,start.pan+Math.round(dx/cv._m.step)))}
+  render()};
+ cv.onpointerup=e=>{P.delete(e.pointerId);if(!moved&&cv._m){const m=cv._m;
+   if(drawing){if(e.offsetY<m.ph){cur().lines.push(clampP(cur(),m.lo+(m.ph-e.offsetY)/m.ph*(m.hi-m.lo)));drawing=false;toast("水平線を引きました");save()}}
+   else cross=cross?null:{x:e.offsetX,y:e.offsetY}}render()};
+ cv.onpointercancel=e=>P.delete(e.pointerId);
+ cv.onwheel=e=>{e.preventDefault();S.n=Math.max(30,Math.min(180,S.n+Math.sign(e.deltaY)*10));render()}}
+
+/* ---- 画面 ---- */
+const px=(s,p)=>{const t=p.toFixed(dp(s)),a=s.kind==="fx"?-3:-2,b=s.kind==="fx"?-1:t.length;return t.slice(0,a)+"<b>"+t.slice(a,b)+"</b><i>"+t.slice(b)+"</i>"};
+function lists(){
+ const sig=S.stocks.map(s=>s.id).join();
+ if(sig===listSig)return;listSig=sig;
+ $("rates").innerHTML=S.stocks.map(s=>'<button class="rate" data-act="pick" data-id="'+s.id+'"><div><b>'+esc(s.name)+'</b><div class="chg sub"></div></div><div class="q"><div class="sub">Bid</div><span class="px"></span></div><div class="q"><div class="sub">Ask</div><span class="px"></span></div></button>').join("");
+ all(".pair").forEach(e=>{e.textContent="";S.stocks.forEach(s=>e.add(new Option(s.name,s.id)))});
+ $("g4").innerHTML=S.stocks.slice(0,4).map(s=>'<div data-act="pick" data-id="'+s.id+'"><span></span><canvas></canvas></div>').join("")}
+function orderList(){
+ const items=tab==="pos"?S.pos:tab==="ord"?S.orders:S.hist,sig=tab+items.map(i=>[i.id,i.t,i.lot,i.tp,i.sl].join()).join(";");
+ if(sig!==ordSig){ordSig=sig;
+  $("list").innerHTML=items.map(i=>{
+   if(tab==="his")return '<div class="card"><div class="row"><b>'+esc(i.name)+" "+(i.dir>0?"買":"売")+" "+i.lot.toFixed(1)+'Lot</b><b class="'+cls(i.g)+'">'+sg(i.g)+'</b></div><div class="sub">'+i.in.toFixed(i.d)+" → "+i.out.toFixed(i.d)+" ・ "+i.why+" ・ "+new Date(i.t).toLocaleString("ja-JP")+"</div></div>";
+   const s=get(i.sid),head='<b>'+esc(s.name)+' <span class="'+(i.dir>0?"up":"down")+'">'+(i.dir>0?"買":"売")+"</span> "+i.lot.toFixed(1)+"Lot</b>";
+   if(tab==="ord")return '<div class="card"><div class="row">'+head+'<button data-act="cancel" data-id="'+i.id+'">取消</button></div><div class="sub">'+(i.type==="limit"?"指値":"逆指値")+" "+i.at.toFixed(dp(s))+"</div></div>";
+   return '<div class="card"><div class="row">'+head+'<b data-pl="'+i.id+'"></b></div><div class="sub">約定 '+i.entry.toFixed(dp(s))+" ・ 指値 "+(i.tp===null?"—":i.tp.toFixed(dp(s)))+" ・ 逆指値 "+(i.sl===null?"—":i.sl.toFixed(dp(s)))+'</div><div class="two"><button data-act="edit" data-id="'+i.id+'">指値・逆指値</button><button class="gold" data-act="close" data-id="'+i.id+'">決済</button></div></div>'}).join("")||'<div class="sub" style="text-align:center;padding:30px">'+(tab==="pos"?"建玉はありません。チャートのBid/Askから注文できます。":tab==="ord"?"予約中の注文はありません。":"約定履歴はありません。")+"</div>"}
+ if(tab==="pos")all("[data-pl]").forEach(e=>{const p=S.pos.find(p=>p.id===e.dataset.pl);if(p){const g=pl(p);e.textContent=sg(g);e.className=cls(g)}})}
+const html=(id,h)=>{const e=$(id);if(e._h!==h){e._h=h;e.innerHTML=h}};
+function render(){
+ const s=cur();S.sel=s.id;lists();const a=acct(),b=bid(s),k=ask(s);
+ all(".pair").forEach(e=>{if(document.activeElement!==e)e.value=s.id});
+ all(".lot").forEach(e=>{if(document.activeElement!==e)e.value=S.lot.toFixed(1)});
+ all(".max").forEach(e=>e.textContent=maxLot(s).toFixed(1));
+ all(".bidpx").forEach(e=>e.innerHTML=px(s,b));all(".askpx").forEach(e=>e.innerHTML=px(s,k));
+ all(".spread").forEach(e=>e.textContent=(s.sp/pip(s)).toFixed(1));
+ const mine=S.pos.filter(p=>p.sid===s.id),g=mine.reduce((t,p)=>t+pl(p),0);
+ for(const [d,pre] of [[-1,"sq"],[1,"bq"]]){const m=mine.filter(p=>p.dir===d),q=m.reduce((t,p)=>t+p.lot,0),v=m.reduce((t,p)=>t+pl(p),0);
+  $(pre+1).textContent=q?q.toFixed(1):"-";$(pre+2).textContent=q?(m.reduce((t,p)=>t+p.entry*p.lot,0)/q).toFixed(dp(s)):"-";$(pre+3).textContent=q?sg(v):"-";$(pre+3).className=cls(v)}
+ $("spPl").textContent=mine.length?sg(g):"-";$("spPl").className=cls(g);
+ $("totalPl").textContent=sg(a.g);$("totalPl").className=cls(a.g);
+ $("opts").textContent="両建: "+(S.hedge?"ON":"OFF")+"　決済指値: "+(S.tpOn?"ON":"OFF")+"　決済逆指値: "+(S.slOn?"ON":"OFF");
+ $("tf").value=S.tf;$("drawBtn").style.borderColor=drawing?"var(--gold)":"";
+ if(view==="rate")all("#rates .rate").forEach(e=>{const t=get(e.dataset.id),q=e.querySelectorAll(".q"),d=(t.price/t.open-1)*100;q.forEach((el,i)=>{el.className="q "+(t.last>0?"rise":t.last<0?"fall":"");el.lastChild.innerHTML=px(t,i?ask(t):bid(t))});const c=e.querySelector(".chg");c.textContent="前日比 "+sg(d,2)+"%";c.className="chg sub "+cls(d)});
+ if(view==="chart")draw($("cv"),s);
+ if(view==="speed")draw($("cv2"),s);
+ if(view==="grid")all("#g4 > div").forEach(e=>{const t=get(e.dataset.id);e.firstChild.textContent=t.name+" "+bid(t).toFixed(dp(t));draw(e.lastChild,t,true)});
+ if(view==="pos"){orderList();all('[data-act="tab"]').forEach(e=>e.classList.toggle("on",e.dataset.t===tab))}
+ if(view==="market")html("news",S.news.map(n=>'<div class="kv" style="display:block"><div class="sub">'+new Date(n.t).toLocaleString("ja-JP")+"</div>"+esc(n.x)+"</div>").join(""));
+ $("userId").textContent=U.id;$("payTo").textContent="対象: "+U.name+"("+U.id+")";
+ if(view==="menu")html("account",[["口座残高",f(S.balance)],["有効証拠金",f(a.eq)],["評価損益",sg(a.g)],["必要証拠金",f(a.used)],["取引余力",f(a.free)],["証拠金維持率",a.ratio===null?"—":f(a.ratio,1)+"%"],["確定損益(直近100件)",sg(S.hist.reduce((t,h)=>t+h.g,0))]].map(r=>'<div class="kv"><span>'+r[0]+"</span><b>"+r[1]+"</b></div>").join(""));
+ if(view==="admin"){$("aPx").textContent=s.price.toFixed(dp(s));$("halt").textContent=s.halt?"相場を再開":"相場を停止";if(document.activeElement!==$("vol"))$("vol").value=s.vol}}
+function show(v){view=v;cross=null;if(v==="menu"){$("userName").value=U.name}all(".view").forEach(e=>e.hidden=e.dataset.v!==v);all("#nav button").forEach(e=>e.classList.toggle("on",e.dataset.go===(v==="grid"?"chart":v==="admin"?"menu":v)));render()}
+
+/* ---- 下から出る画面 ---- */
+let onOk=null;
+function sheet(body,ok,okText,okClass){$("sheet").innerHTML=body+'<div class="two"><button data-act="shut">閉じる</button>'+(ok?'<button class="'+(okClass||"gold")+'" data-act="ok">'+okText+"</button>":"")+"</div>";onOk=ok;$("shade").hidden=false}
+const shut=()=>{$("shade").hidden=true;onOk=null};
+const num=id=>$(id).value===""?null:+$(id).value;
+const check=(id,label,v)=>'<label class="row" style="flex-direction:row;font-size:13px;color:var(--fg)">'+label+'<input type="checkbox" id="'+id+'"'+(v?" checked":"")+' style="width:22px;height:22px;min-height:0"></label>';
+function orderSheet(dir){
+ const s=cur();
+ sheet('<b>'+esc(s.name)+' <span class="'+(dir>0?"up":"down")+'">'+(dir>0?"買":"売")+'注文</span> '+S.lot.toFixed(1)+'Lot</b><label>執行条件<select id="oType"><option value="market">成行</option><option value="limit">指値</option><option value="stop">逆指値</option></select></label><label>注文レート(指値・逆指値のとき)<input id="oAt" type="number" step="any" value="'+(dir>0?ask(s):bid(s)).toFixed(dp(s))+'"></label><div class="two"><label>決済指値(成行のみ・任意)<input id="oTp" type="number" step="any"></label><label>決済逆指値(成行のみ・任意)<input id="oSl" type="number" step="any"></label></div>',()=>{
+  if(!get(s.id))return shut();
+  const type=$("oType").value;
+  if(type==="market"){const tp=num("oTp"),sl=num("oSl"),bad=badTargets(dir,dir>0?ask(s):bid(s),tp,sl);if(bad)return toast(bad);if(execute(s,dir,S.lot,tp===null?undefined:tp,sl===null?undefined:sl))shut()}
+  else{const at=num("oAt"),now=dir>0?ask(s):bid(s),below=(type==="limit")===(dir>0);if(!(at>0)||(below?at>=now:at<=now))return toast("注文レートは今より"+(below?"下":"上")+"にしてください");S.orders.push({id:uid(),sid:s.id,dir,lot:S.lot,type,at,t:Date.now()});toast("注文を受け付けました");shut()}
+ },"注文する",dir>0?"red":"blue")}
+function editSheet(id){const p=S.pos.find(p=>p.id===id);if(!p)return;const s=get(p.sid);
+ sheet('<b>'+esc(s.name)+' の決済設定</b><label>決済指値(空欄でなし)<input id="eTp" type="number" step="any" value="'+(p.tp??"")+'"></label><label>決済逆指値(空欄でなし)<input id="eSl" type="number" step="any" value="'+(p.sl??"")+'"></label>',()=>{if(!S.pos.includes(p))return shut();const tp=num("eTp"),sl=num("eSl"),bad=badTargets(p.dir,exit(p),tp,sl);if(bad)return toast(bad);p.tp=tp;p.sl=sl;shut();toast("設定しました")},"設定する")}
+function settingsSheet(){sheet('<b>取引設定</b>'+check("cH","両建(OFFだと反対の注文は決済になる)",S.hedge)+check("cT","新規注文に決済指値をつける",S.tpOn)+'<label>決済指値の幅(pips・カブは円)<input id="pT" type="number" min="1" value="'+S.tpPips+'"></label>'+check("cS","新規注文に決済逆指値をつける",S.slOn)+'<label>決済逆指値の幅<input id="pS" type="number" min="1" value="'+S.slPips+'"></label><label>レバレッジ(新規注文から)<select id="sL">'+[1,5,10,25].map(v=>"<option"+(v===S.lev?" selected":"")+">"+v+"</option>").join("")+"</select></label>",()=>{S.hedge=$("cH").checked;S.tpOn=$("cT").checked;S.slOn=$("cS").checked;S.tpPips=Math.max(1,+$("pT").value||30);S.slPips=Math.max(1,+$("pS").value||30);S.lev=+$("sL").value;shut()},"保存する")}
+function indSheet(){sheet('<b>チャート設定</b>'+check("iM","移動平均線(5・25)",S.ma)+check("iB","ボリンジャーバンド",S.bb)+check("iR","RSI",S.rsi)+check("iL","折れ線で表示",S.line)+'<button data-act="clearLines">引いた水平線を消す</button><button data-act="latest">最新の位置に戻る</button>',()=>{S.ma=$("iM").checked;S.bb=$("iB").checked;S.rsi=$("iR").checked;S.line=$("iL").checked;shut()},"反映する")}
+function loginSheet(){sheet('<b>管理者ログイン</b><label>10桁の管理者番号<input id="pin" type="password" inputmode="numeric" maxlength="10" autocomplete="off"></label>',()=>{if(hash($("pin").value)!==S.code){$("pin").value="";return toast("番号が違います")}admin=true;shut();show("admin")},"ログイン")}
+
+/* ---- 操作 ---- */
+let armed=null,armedT;
+function twice(btn){if(armed===btn){armed=null;clearTimeout(armedT);btn.textContent=btn.dataset.label;return true}
+ if(armed)armed.textContent=armed.dataset.label;armed=btn;btn.dataset.label=btn.textContent;btn.textContent="もう一度押して実行";clearTimeout(armedT);armedT=setTimeout(()=>{btn.textContent=btn.dataset.label;armed=null},3000);return false}
+const setLot=v=>S.lot=Math.max(.1,Math.min(1000,Math.round(v*10)/10||.1));
+const ADMIN=["jump","trend","event","halt","setP","del","create","money","news","code","reset"];
+$("app").addEventListener("click",e=>{
+ const b=e.target.closest("[data-act],[data-go]");if(!b)return;
+ if(b.dataset.go){show(b.dataset.go);return}
+ const act=b.dataset.act,d=+b.dataset.d,v=+b.dataset.v,s=cur(),id=b.dataset.id;
+ if(ADMIN.includes(act)&&!admin)return;
+ const A={
+  rate:()=>show("rate"),grid:()=>show("grid"),ind:indSheet,settings:settingsSheet,
+  pick:()=>{S.sel=id;pan=0;show("chart")},
+  "lot+":()=>setLot(S.lot+.1),"lot-":()=>setLot(S.lot-.1),
+  draw:()=>{drawing=!drawing;if(drawing)toast("チャートをタップすると水平線が引けます")},
+  order:()=>orderSheet(d),speed:()=>execute(s,d,S.lot),
+  closeSide:()=>{const m=S.pos.filter(p=>p.sid===s.id&&(!d||p.dir===d));if(!m.length)return toast("決済する建玉がありません");m.forEach(p=>closePos(p.id,"決済"))},
+  tab:()=>tab=b.dataset.t,close:()=>closePos(id,"決済"),cancel:()=>S.orders=S.orders.filter(o=>o.id!==id),edit:()=>editSheet(id),
+  shut,ok:()=>onOk&&onOk(),clearLines:()=>{s.lines=[];toast("消しました")},latest:()=>{pan=0;shut()},
+  rename:()=>{const n=$("userName").value.trim();if(!n)return toast("名前を入力してください");U.name=n.slice(0,16);$("userName").value=U.name;toast(saveUser()?"名前を変更しました":"この環境では保存できません")},
+  copyId:()=>{const no=()=>toast("コピーできません。IDを長押ししてください");navigator.clipboard?navigator.clipboard.writeText(U.id).then(()=>toast("IDをコピーしました"),no):no()},
+  admin:()=>admin?show("admin"):loginSheet(),logout:()=>{admin=false;show("menu")},
+  jump:()=>{s.left=0;setPrice(s,s.price*(1+v/100));process()},
+  trend:()=>{s.left=v?120:0;s.drift=v*.00012*(s.kind==="fx"?1:5);if(v)s.halt=false;toast(v?"約1分間、"+(v>0?"上げ":"下げ")+"ます":"流れを戻しました")},
+  event:()=>{s.halt=false;s.left=30;s.drift=Math.pow(1+v/100,1/30)-1;addNews("速報:"+s.name+(v>0?"が急騰":"が暴落"));toast(v>0?"急騰が始まりました":"暴落が始まりました")},
+  halt:()=>s.halt=!s.halt,
+  setP:()=>{const p=num("setP");if(!(p>=1))return toast("1以上の値段を入力してください");s.left=0;setPrice(s,p);process();$("setP").value=""},
+  del:()=>{if(S.stocks.length<2)return toast("最後の1つは削除できません");if(!twice(b))return;S.pos.filter(p=>p.sid===s.id).forEach(p=>closePos(p.id,"銘柄削除"));S.orders=S.orders.filter(o=>o.sid!==s.id);S.stocks=S.stocks.filter(a=>a!==s);S.sel=S.stocks[0].id},
+  create:()=>{const n=$("nName").value.trim(),p=num("nPrice"),kind=$("nKind").value;if(!n||!(p>=1))return toast("名前と値段を入力してください");const t=make(n,kind,p,kind==="fx"?.01:Math.max(.1,+(p*.001).toFixed(2)),false);S.stocks.push(t);S.sel=t.id;$("nName").value="";addNews("新しい銘柄「"+n+"」が追加されました");toast("作成しました")},
+  money:()=>{let m=Math.floor(num("money"));if(!(m>0))return toast("金額を入力してください");m=v>0?Math.min(m,1e15):-Math.min(m,Math.max(0,Math.floor(Math.min(S.balance,acct().free))));S.balance+=m;toast((v>0?"入金 ":"出金 ")+f(Math.abs(m)))},
+  news:()=>{const t=$("nText").value.trim();if(t){addNews(t);$("nText").value="";toast("配信しました")}},
+  code:()=>{const c=$("newCode").value;if(!/^\d{10}$/.test(c))return toast("数字を10桁入力してください");S.code=hash(c);$("newCode").value="";toast("番号を変更しました")},
+  reset:()=>{if(!twice(b))return;S=fresh(S.code);listSig=ordSig="";pan=0;toast("初期化しました")}
+ };
+ if(A[act]){A[act]();save();render()}});
+$("app").addEventListener("change",e=>{const t=e.target;
+ if(t.classList.contains("pair")){S.sel=t.value;pan=0;cross=null}
+ else if(t.id==="tf"){S.tf=+t.value;pan=0;cross=null}
+ else if(t.classList.contains("lot"))setLot(+t.value);
+ else if(t.id==="vol"&&admin)cur().vol=+t.value;
+ else return;
+ t.blur();save();render()});
+const ICONS={rate:["レート","M7 20V5M3 9l4-4 4 4M17 4v15M13 15l4 4 4-4"],chart:["チャート","M5 5v15M3 9h4v7H3zM12 3v17M10 6h4v9h-4zM19 8v12M17 11h4v6h-4z"],speed:["スピード注文","M13 3L5 14h6l-1 7 9-12h-6z"],pos:["ポジション","M4 20v-6h4v6M10 20V9h4v11M16 20V4h4v16M3 20h18"],market:["マーケット","M4 4h13v16H4zM17 8h3v12h-3M7 8h7M7 12h7M7 16h4"],menu:["メニュー","M4 6h16M4 12h16M4 18h16"]};
+$("nav").innerHTML=Object.entries(ICONS).map(([k,[n,d]])=>'<button data-go="'+k+'"><svg class="i" viewBox="0 0 24 24"><path d="'+d+'"/></svg>'+n+"</button>").join("");
+pointers($("cv"));pointers($("cv2"));
+addEventListener("resize",render);addEventListener("pagehide",save);
+document.addEventListener("visibilitychange",()=>{if(document.hidden)save()});
+let beat=0;setInterval(()=>{tick();if(++beat%10===0)save()},500);
+show("chart");
+</script>
+</body>
+</html>
